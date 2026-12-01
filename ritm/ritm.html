@@ -175,6 +175,7 @@ ol.tplex{margin:0;padding:0;list-style:none;display:flex;flex-direction:column}
 .trend.same{background:var(--surface-2);color:var(--muted)}
 .exname{font-weight:700}
 .exdesc{font-size:12px;color:var(--muted)}
+code{font-size:12px;background:var(--surface-2);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
 @media (max-width:380px){.grid3{grid-template-columns:1fr 1fr}.hero .streak{font-size:44px}}
 @media (prefers-reduced-motion:no-preference){.sheet{animation:up .22s ease-out}@keyframes up{from{transform:translateY(30px);opacity:.6}}}
 </style>
@@ -277,6 +278,11 @@ async function put(id, data){
     catch(e){ toast("Не вдалося зберегти. Перевір інтернет і спробуй ще раз."); }
   } else lsSet("ritm.items", S.items);
 }
+async function putMany(list){
+  list.forEach(([id,data])=>{ S.items[id] = Object.assign({}, data, {id}); }); render();
+  if (S.mode === "db") { for (const [id] of list) { try { await S.col.doc(id).set(JSON.parse(JSON.stringify(S.items[id]))); } catch(e){ toast("Частину даних не вдалося зберегти. Спробуй ще раз."); return; } } }
+  else lsSet("ritm.items", S.items);
+}
 async function del(id){
   delete S.items[id]; render();
   if (S.mode === "db") { try { await S.col.doc(id).delete(); } catch(e){ toast("Не вдалося видалити."); } }
@@ -329,6 +335,7 @@ function exSummary(w){ return (w.exercises||[]).filter(e=>e.name).map(e=>e.name)
 
 /* ---------- navigation ---------- */
 let tab = (location.hash||"").slice(1);
+let focusHealth = tab === "health"; if (focusHealth) tab = "body";
 const TABS = ["today","cal","plans","progress","body","coach"];
 if (!TABS.includes(tab)) tab = "today";
 document.querySelectorAll("nav.tabs button").forEach(b => b.addEventListener("click", () => go(b.dataset.tab)));
@@ -588,6 +595,7 @@ function rBody(v){
     <button class="primary full" id="addBody">+ Записати заміри</button>
     ${cycleCard()}
     ${stepsCard()}
+    ${healthCard()}
     <section class="stack"><span class="label">Історія замірів</span>
       ${bs.length? `<div class="wlist">${[...bs].reverse().map(b=>`<button class="witem" data-body="${esc(b.id)}"><span class="bar" style="background:var(--accent)"></span><div><b>${esc(human(b.date))}</b><small>${MEAS.filter(x=>num(b[x[0]])!=null).map(x=>x[1]+" "+fmt(num(b[x[0]]))+" "+x[2]).join(" · ")||"—"}${b.note?" · "+esc(b.note):""}</small></div><span></span></button>`).join("")}</div>` : `<div class="empty">Зафіксуй вагу й заміри сьогодні, щоб через місяць побачити різницю. Заміри кращі за вагу: м'язи важать більше, а об'єми чесніше показують зміни.</div>`}
     </section>
@@ -598,6 +606,7 @@ function rBody(v){
   v.querySelectorAll("[data-body]").forEach(b=>b.addEventListener("click",()=>openBody(S.items[b.dataset.body])));
   $("#goals",v).addEventListener("click",openGoals);
   $("#hEdit",v)?.addEventListener("click",openGoals);
+  bindHealth(v);
   $("#hSave",v)?.addEventListener("click",()=>{ const h=num($("#hIn",v).value); if(!h||h<100||h>230){ toast("Вкажи зріст у сантиметрах, напр. 165"); return; } put("profile", Object.assign({}, profile(), {kind:"profile", height:h})); });
 }
 
@@ -747,6 +756,60 @@ function bmiCard(){
       <div class="lbls">${segs.map(s=>`<span style="flex:${s[1]-s[0]}">${s[2]}</span>`).join("")}</div></div>
     <div class="muted" style="font-size:12px">Пунктир показує силует із середнім ІМТ норми. ІМТ не розрізняє м'язи й жир, тому стеж і за замірами.</div>
   </section>`;
+}
+
+/* ---------- Apple Health import (via iPhone Shortcuts + paste) ---------- */
+function parseDate(t){
+  let m = t.match(/(\d{4})-(\d{1,2})-(\d{1,2})/); if (m) return m[1]+"-"+pad(+m[2])+"-"+pad(+m[3]);
+  m = t.match(/(\d{1,2})[.\/](\d{1,2})[.\/](\d{4})/); if (m) return m[3]+"-"+pad(+m[2])+"-"+pad(+m[1]);
+  return null;
+}
+function parseHealth(text){
+  const steps = {}, period = new Set();
+  String(text||"").split(/\r?\n|;;/).forEach(line => {
+    const l = line.trim(); if (!l) return; const d = parseDate(l); if (!d || d > todayISO()) return;
+    const low = l.toLowerCase();
+    if (/period|менстр|mens/.test(low)) { if (!/(none|немає|відсут)/.test(low)) period.add(d); return; }
+    const rest = l.replace(/(\d{4})-(\d{1,2})-(\d{1,2})|(\d{1,2})[.\/](\d{1,2})[.\/](\d{4})/, " ");
+    const nm = rest.replace(/(\d)[\s  ](?=\d{3}\b)/g, "$1").match(/\d+(?:[.,]\d+)?/);
+    if (nm) { const n = Math.round(parseFloat(nm[0].replace(",", "."))); if (n >= 0 && n < 200000) steps[d] = Math.max(steps[d]||0, n); }
+  });
+  return {steps, period:[...period].sort()};
+}
+function healthCard(){
+  return `<section class="card" id="healthCard"><div class="row between"><h2>Apple Health</h2><span class="pill planned">через «Команди»</span></div>
+    <div class="muted" style="font-size:13px">Запусти на iPhone команду «Ритм: Здоров'я». Вона скопіює кроки й дні менструації та відкриє цю сторінку. Потім натисни в поле нижче й обери «Вставити».</div>
+    <textarea id="hImp" placeholder="Сюди вставляються дані з команди" style="min-height:70px;font-size:13px"></textarea>
+    <div class="row"><button class="primary" id="hImpGo" style="flex:1">Імпортувати</button><button class="ghost small" id="hHow">Як налаштувати команду</button></div>
+    <div id="hImpOut" class="muted" style="font-size:13px" hidden></div>
+    <div id="hHowBox" hidden class="stack" style="gap:8px;font-size:14px">
+      <b>Одноразове налаштування (5 хвилин)</b>
+      <ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px">
+        <li>Відкрий застосунок «Команди» → «+» → назви команду <b>«Ритм: Здоров'я»</b>.</li>
+        <li>Додай дію <b>«Знайти зразки здоров'я»</b>: Тип <b>Кроки</b>, Дата початку <b>за останні 14 днів</b>, Групувати <b>за днем</b>.</li>
+        <li>Додай <b>«Повторити з кожним»</b>, а всередині — дію <b>«Текст»</b>: <code>кроки</code>, пробіл, змінна «Дата початку» (натисни на неї → Формат дати «Власний» → <code>yyyy-MM-dd</code>), пробіл, змінна «Значення».</li>
+        <li>Після повтору додай ще одну <b>«Знайти зразки здоров'я»</b>: Тип <b>Менструація</b>, за останні <b>90 днів</b>. І так само <b>«Повторити з кожним»</b> з текстом <code>менструація</code> + «Дата початку» у форматі <code>yyyy-MM-dd</code>.</li>
+        <li>Додай <b>«Об'єднати текст»</b> (обидва результати повторів, роздільник «Новий рядок») → <b>«Скопіювати в буфер обміну»</b> → <b>«Відкрити URL-адреси»</b> з посиланням на цей застосунок, дописавши в кінці <code>#health</code>.</li>
+        <li>Дозволь команді доступ до «Здоров'я», коли iPhone спитає, і додай її на головний екран.</li>
+      </ol>
+      <div class="muted" style="font-size:12px">Рядки мають виглядати так: <code>кроки 2026-12-01 8432</code> і <code>менструація 2026-11-20</code>. Можна вставити й вручну.</div>
+    </div></section>`;
+}
+function bindHealth(v){
+  const ta = $("#hImp",v); if (!ta) return;
+  const run = () => {
+    const r = parseHealth(ta.value); const out = $("#hImpOut",v);
+    const list = [];
+    Object.entries(r.steps).forEach(([d,n]) => list.push(["d_"+d, Object.assign({}, dayDoc(d), {kind:"day", date:d, steps:n})]));
+    r.period.forEach(d => { const ex = list.find(x=>x[0]==="d_"+d); if (ex) ex[1].period = true; else list.push(["d_"+d, Object.assign({}, dayDoc(d), {kind:"day", date:d, period:true})]); });
+    if (!list.length) { out.hidden=false; out.textContent = "Не знайшла в тексті ні кроків, ні днів менструації. Перевір, що дати у форматі 2026-12-01."; return; }
+    putMany(list);
+    toast(`Імпортовано: кроки за ${Object.keys(r.steps).length} дн., менструація ${r.period.length} дн. ♡`);
+  };
+  $("#hImpGo",v).addEventListener("click", run);
+  ta.addEventListener("paste", () => setTimeout(run, 50));
+  $("#hHow",v).addEventListener("click", () => { const b=$("#hHowBox",v); b.hidden=!b.hidden; });
+  if (focusHealth) { focusHealth = false; setTimeout(()=>{ $("#healthCard",v)?.scrollIntoView({block:"center"}); ta.focus(); }, 60); }
 }
 
 /* ---------- sheets ---------- */
