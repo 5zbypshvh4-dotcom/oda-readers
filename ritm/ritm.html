@@ -1,0 +1,715 @@
+<title>Ритм</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: phone-first single-column app, sticky top bar, fixed bottom tab bar; sheets slide up for editing. */
+:root{
+  --bg:#F2F2F7; --surface:#FFFFFF; --surface-2:#E9E8F2; --ink:#16151F; --muted:#6B6880; --line:#DCDAE6;
+  --accent:#4A35E8; --accent-ink:#FFFFFF; --accent-soft:#E6E2FF;
+  --done:#14905F; --done-soft:#D9F3E7; --plan:#B4570E; --plan-soft:#FCE9D6; --danger:#C3283A;
+  --t-strength:#4A35E8; --t-cardio:#D2386C; --t-stretch:#14905F; --t-other:#8A8799;
+  --display:"Unbounded","Arial Black",system-ui,sans-serif;
+  --body:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --r:14px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0E0D14; --surface:#1A1922; --surface-2:#25232F; --ink:#F1F0F7; --muted:#9E9BB2; --line:#2F2D3B;
+  --accent:#8F80FF; --accent-ink:#0E0D14; --accent-soft:#2A2550;
+  --done:#46CE92; --done-soft:#153A2B; --plan:#F2A35E; --plan-soft:#3C2A18; --danger:#FF6B7C;
+  --t-strength:#8F80FF; --t-cardio:#FF6F9C; --t-stretch:#46CE92; --t-other:#9E9BB2; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E0D14; --surface:#1A1922; --surface-2:#25232F; --ink:#F1F0F7; --muted:#9E9BB2; --line:#2F2D3B;
+  --accent:#8F80FF; --accent-ink:#0E0D14; --accent-soft:#2A2550;
+  --done:#46CE92; --done-soft:#153A2B; --plan:#F2A35E; --plan-soft:#3C2A18; --danger:#FF6B7C;
+  --t-strength:#8F80FF; --t-cardio:#FF6F9C; --t-stretch:#46CE92; --t-other:#9E9BB2; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;-webkit-tap-highlight-color:transparent}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
+.wrap{max-width:640px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 calc(96px + env(safe-area-inset-bottom,0px))}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:14px 10px}
+.brand{font-family:var(--display);font-weight:700;font-size:22px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+.brand i{display:inline-block;width:10px;height:22px;border-radius:3px;background:var(--accent);box-shadow:14px 0 0 var(--accent-soft)}
+.brand span{margin-left:14px}
+h1,h2,h3{font-family:var(--display);font-weight:500;margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:24px;line-height:1.2} h2{font-size:17px} h3{font-size:15px}
+.label{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.muted{color:var(--muted)}
+.stack{display:flex;flex-direction:column;gap:14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.between{justify-content:space-between}
+.card{background:var(--surface);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{background:var(--surface);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat b{font-family:var(--display);font-weight:500;font-size:24px;font-variant-numeric:tabular-nums;line-height:1.2}
+.stat small{color:var(--muted);font-size:12px}
+button,.btn{font:inherit;font-weight:600;border:0;border-radius:11px;padding:11px 16px;cursor:pointer;background:var(--surface-2);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px}
+button.primary{background:var(--accent);color:var(--accent-ink)}
+button.ghost{background:transparent;padding:8px 10px;min-height:36px;color:var(--accent)}
+button.small{padding:6px 10px;min-height:34px;font-size:13px;border-radius:9px}
+button.danger{color:var(--danger);background:transparent}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+.full{width:100%}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--surface-2);border:1px solid transparent;border-radius:10px;padding:10px 12px;width:100%;min-width:0;min-height:44px}
+textarea{min-height:80px;resize:vertical}
+input[type=number]{font-variant-numeric:tabular-nums}
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.field>span{font-size:12px;font-weight:600;color:var(--muted)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-size:13px;font-weight:600;padding:7px 12px;border-radius:999px;background:var(--surface-2);color:var(--ink);min-height:34px;border:0;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.pill{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;letter-spacing:.02em;white-space:nowrap}
+.pill.done{background:var(--done-soft);color:var(--done)}
+.pill.planned{background:var(--plan-soft);color:var(--plan)}
+.banner{background:var(--plan-soft);color:var(--ink);border-radius:var(--r);padding:12px 14px;font-size:13px}
+.hero{background:var(--accent);color:var(--accent-ink);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:10px;position:relative;overflow:hidden}
+.hero .label{color:inherit;opacity:.75}
+.hero h1{font-size:26px}
+.hero p{margin:0;opacity:.92}
+.hero .streak{font-family:var(--display);font-size:54px;line-height:1;font-variant-numeric:tabular-nums}
+.plates{position:absolute;right:-18px;top:14px;display:flex;gap:5px;align-items:center;opacity:.22;pointer-events:none}
+.plates i{display:block;background:currentColor;border-radius:4px}
+.weekbar{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.weekbar div{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;color:var(--muted);font-weight:600}
+.weekbar span{width:100%;aspect-ratio:1;max-width:40px;border-radius:10px;background:var(--surface-2);display:grid;place-items:center;font-size:13px;color:var(--ink)}
+.weekbar span.d{background:var(--done);color:#fff}
+.weekbar span.p{box-shadow:inset 0 0 0 2px var(--plan)}
+.weekbar span.today{outline:2px solid var(--accent);outline-offset:2px}
+.wlist{display:flex;flex-direction:column;gap:8px}
+.witem{display:grid;grid-template-columns:6px 1fr auto;gap:12px;align-items:center;background:var(--surface);border-radius:12px;padding:12px 14px 12px 0;cursor:pointer;text-align:left;width:100%;min-height:auto;font-weight:400}
+.witem .bar{height:100%;min-height:36px;border-radius:0 4px 4px 0}
+.witem b{font-weight:700;display:block}
+.witem small{color:var(--muted);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.witem>div{min-width:0}
+.empty{border:1.5px dashed var(--line);border-radius:var(--r);padding:20px;text-align:center;color:var(--muted);display:flex;flex-direction:column;gap:10px;align-items:center}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal .dow{font-size:11px;font-weight:700;color:var(--muted);text-align:center;padding-block:4px}
+.cal button{min-height:46px;padding:4px 0;border-radius:10px;background:transparent;flex-direction:column;gap:3px;font-weight:600;font-variant-numeric:tabular-nums}
+.cal button.out{opacity:.35}
+.cal button.today{box-shadow:inset 0 0 0 2px var(--accent)}
+.cal button.sel{background:var(--accent);color:var(--accent-ink)}
+.dots{display:flex;gap:3px;height:6px}
+.dots i{width:6px;height:6px;border-radius:50%}
+.dots i.pl{background:transparent!important;box-shadow:inset 0 0 0 1.5px var(--plan)}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--surface);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+nav.tabs .in{display:grid;grid-template-columns:repeat(5,1fr);width:100%;max-width:640px}
+nav.tabs button{background:transparent;border-radius:0;flex-direction:column;gap:3px;font-size:11px;font-weight:600;color:var(--muted);padding:8px 2px;min-height:58px}
+nav.tabs button svg{width:22px;height:22px}
+nav.tabs button[aria-current="page"]{color:var(--accent)}
+.sheet-bg{position:fixed;inset:0;background:rgba(10,8,20,.45);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:640px;max-height:92%;overflow-y:auto;border-radius:20px 20px 0 0;padding:18px max(16px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:14px;overscroll-behavior:contain}
+.ex{background:var(--surface);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.set{display:grid;grid-template-columns:28px 1fr 1fr 36px;gap:8px;align-items:center}
+.set .n{font-size:12px;font-weight:700;color:var(--muted);text-align:center}
+.set input{min-height:40px;padding:8px 10px}
+.chart{width:100%;height:auto;display:block}
+.chart text{fill:var(--muted);font-family:var(--body);font-size:10px}
+.prs{display:flex;flex-direction:column}
+.prs div{display:flex;justify-content:space-between;gap:12px;padding-block:9px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.prs div:last-child{border-bottom:0}
+.prs b{white-space:nowrap}
+.msgs{display:flex;flex-direction:column;gap:10px}
+.msg{padding:11px 14px;border-radius:14px;max-width:88%;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.me{align-self:flex-end;background:var(--accent);color:var(--accent-ink);border-bottom-right-radius:4px}
+.msg.ai{align-self:flex-start;background:var(--surface);border-bottom-left-radius:4px}
+.msg.ai strong{font-weight:700}
+.plan-day{background:var(--surface-2);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.plan-day ul{margin:0;padding-left:18px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--surface-2);border-radius:12px;padding:4px;gap:4px}
+.seg button{min-height:38px;background:transparent;font-size:13px;padding:6px}
+.seg button[aria-pressed="true"]{background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.badge{border-radius:12px;padding:10px 12px;background:var(--surface-2);font-size:13px;display:flex;flex-direction:column;gap:2px}
+.badge.on{background:var(--done-soft)}
+.badge b{font-weight:700}
+.badge.off{opacity:.55}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;z-index:60;font-size:14px}
+.quote{font-family:var(--display);font-weight:500;font-size:16px;line-height:1.35}
+@media (max-width:380px){.grid3{grid-template-columns:1fr 1fr}.hero .streak{font-size:44px}}
+@media (prefers-reduced-motion:no-preference){.sheet{animation:up .22s ease-out}@keyframes up{from{transform:translateY(30px);opacity:.6}}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><i aria-hidden="true"></i><span>Ритм</span></div>
+    <button class="primary small" id="btnAddTop">+ Тренування</button>
+  </header>
+  <div id="storeNote" class="banner" hidden></div>
+  <main id="view" class="stack"></main>
+</div>
+
+<nav class="tabs" aria-label="Розділи"><div class="in">
+  <button data-tab="today" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Сьогодні</button>
+  <button data-tab="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Календар</button>
+  <button data-tab="progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19l5-6 4 3 7-9"/><path d="M15 7h5v5"/></svg>Прогрес</button>
+  <button data-tab="body"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="5" r="2.5"/><path d="M6 9h12M12 9v6M9 21l3-6 3 6"/></svg>Тіло</button>
+  <button data-tab="coach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3l1.8 4.6L18 9.5l-4.2 1.9L12 16l-1.8-4.6L6 9.5l4.2-1.9z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>Тренер</button>
+</div></nav>
+
+<div id="sheetRoot"></div>
+<datalist id="exList"></datalist>
+
+<script>
+(function(){
+"use strict";
+/* ---------- helpers ---------- */
+const $ = (s, r=document) => r.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = n => String(n).padStart(2,"0");
+const iso = d => d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const parse = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d); };
+const todayISO = () => iso(new Date());
+const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate()+n); return iso(d); };
+const mondayOf = s => { const d = parse(s); const k = (d.getDay()+6)%7; d.setDate(d.getDate()-k); return iso(d); };
+const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const num = v => { const n = parseFloat(String(v).replace(",", ".")); return isFinite(n) ? n : null; };
+const fmt = n => n == null ? "—" : (Math.round(n*10)/10).toLocaleString("uk-UA");
+const MONTHS = ["січень","лютий","березень","квітень","травень","червень","липень","серпень","вересень","жовтень","листопад","грудень"];
+const MONTHS_G = ["січня","лютого","березня","квітня","травня","червня","липня","серпня","вересня","жовтня","листопада","грудня"];
+const DOW = ["Пн","Вт","Ср","Чт","Пт","Сб","Нд"];
+const human = s => { const d = parse(s); const t = todayISO();
+  if (s === t) return "Сьогодні"; if (s === addDays(t,1)) return "Завтра"; if (s === addDays(t,-1)) return "Вчора";
+  return d.getDate()+" "+MONTHS_G[d.getMonth()]+", "+DOW[(d.getDay()+6)%7].toLowerCase(); };
+const TYPES = {strength:"Сила", cardio:"Кардіо", stretch:"Розтяжка", other:"Інше"};
+const typeColor = t => "var(--t-"+(TYPES[t] ? t : "other")+")";
+function toast(msg){ const t = document.createElement("div"); t.className="toast"; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(), 2200); }
+function lsGet(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } }
+function lsSet(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+
+const EXERCISES = {
+  "Ноги та сідниці":["Присідання зі штангою","Гоблет-присід","Румунська тяга","Ягодичний міст зі штангою","Випади з гантелями","Болгарські спліт-присідання","Жим ногами","Розгинання ніг у тренажері","Згинання ніг у тренажері","Відведення ноги в кросовері","Сумо-присідання","Підйоми на носки"],
+  "Спина":["Тяга верхнього блоку","Тяга горизонтального блоку","Тяга гантелі в нахилі","Підтягування в гравітроні","Гіперекстензія","Станова тяга"],
+  "Груди та плечі":["Жим лежачи","Жим гантелей на похилій","Віджимання","Жим гантелей сидячи","Махи гантелями в сторони","Face pull"],
+  "Руки":["Згинання рук з гантелями","Молоткові згинання","Розгинання рук на блоці","Французький жим"],
+  "Кор":["Планка","Бічна планка","Скручування","Підйоми ніг у висі","Dead bug","Bird dog"],
+  "Кардіо":["Біг","Велотренажер","Еліптичний тренажер","Ходьба на доріжці під нахилом","Скакалка","Гребний тренажер"]
+};
+$("#exList").innerHTML = Object.values(EXERCISES).flat().map(n=>`<option value="${esc(n)}">`).join("");
+
+const QUOTES = [
+  "Ти не мусиш бути найкращою. Ти мусиш бути кращою, ніж учора.",
+  "Тренування, яке відбулося, завжди краще за ідеальне, якого не було.",
+  "Сила — це звичка, а не настрій.",
+  "Маленькі кроки щотижня складаються у велику різницю за рік.",
+  "Ти робиш це для себе. І це вже достатня причина.",
+  "Дисципліна — це пам'ятати, чого ти хочеш насправді.",
+  "Тіло досягає того, у що вірить голова."
+];
+
+/* ---------- store ---------- */
+const S = { items:{}, ready:false, mode:"loading", col:null };
+const workouts = () => Object.values(S.items).filter(x=>x.kind==="workout").sort((a,b)=> a.date<b.date?-1:a.date>b.date?1:(a.createdAt||0)-(b.createdAt||0));
+const bodies = () => Object.values(S.items).filter(x=>x.kind==="body").sort((a,b)=> a.date<b.date?-1:1);
+const profile = () => S.items.profile || {kind:"profile", name:"", goal:"", why:"", weeklyTarget:3, targetWeight:null};
+
+async function put(id, data){
+  const doc = Object.assign({}, data, {id});
+  S.items[id] = doc; render();
+  if (S.mode === "db") {
+    try { await S.col.doc(id).set(JSON.parse(JSON.stringify(doc))); }
+    catch(e){ toast("Не вдалося зберегти. Перевір інтернет і спробуй ще раз."); }
+  } else lsSet("ritm.items", S.items);
+}
+async function del(id){
+  delete S.items[id]; render();
+  if (S.mode === "db") { try { await S.col.doc(id).delete(); } catch(e){ toast("Не вдалося видалити."); } }
+  else lsSet("ritm.items", S.items);
+}
+function useLocal(reason){
+  if (S.mode === "db") return;
+  S.mode = "local"; S.items = lsGet("ritm.items", {}); S.ready = true;
+  const n = $("#storeNote"); n.hidden = false;
+  n.textContent = reason || "Записи зберігаються тільки в цьому браузері. Відкрий застосунок, увійшовши в Claude, щоб вони синхронізувались між пристроями.";
+  render();
+}
+async function connect(){
+  if (!window.claude || !window.claude.use) { setTimeout(()=>useLocal(), 400); return; }
+  const timer = setTimeout(()=> useLocal("Сховище не відповідає, тому записи поки зберігаються в цьому браузері."), 10000);
+  try {
+    const [db, user] = await Promise.all([claude.use("db"), claude.use("user")]);
+    if (!db || !user) { clearTimeout(timer); useLocal(); return; }
+    const id = await user.id();
+    S.col = db.collection("data/users/" + id);
+    S.col.onSnapshot(snap => {
+      clearTimeout(timer);
+      if (S.mode !== "db") { S.mode = "db"; $("#storeNote").hidden = true; }
+      const items = {}; snap.docs.forEach(d => { const v = d.data(); if (v) items[d.id] = Object.assign({}, v, {id:d.id}); });
+      S.items = items; S.ready = true; render();
+    }, () => { clearTimeout(timer); useLocal("Не вдалося підключити сховище, тому записи поки зберігаються в цьому браузері."); });
+  } catch(e){ clearTimeout(timer); useLocal(); }
+}
+
+/* ---------- derived ---------- */
+function bestSet(ex){ let b=null; (ex.sets||[]).forEach(s=>{ const w=num(s.w); if (w!=null && (b==null || w>b.w)) b={w, r:s.r}; }); return b; }
+function prs(){
+  const m = {};
+  workouts().filter(w=>w.status==="done").forEach(w => (w.exercises||[]).forEach(ex => {
+    const b = bestSet(ex); if (!b || !ex.name) return; const k = ex.name.trim();
+    if (!m[k] || b.w > m[k].w) m[k] = {w:b.w, r:b.r, date:w.date};
+  }));
+  return m;
+}
+function weekStreak(){
+  const done = new Set(workouts().filter(w=>w.status==="done").map(w=>mondayOf(w.date)));
+  let wk = mondayOf(todayISO()), n = 0;
+  if (!done.has(wk)) wk = addDays(wk, -7);
+  while (done.has(wk)) { n++; wk = addDays(wk, -7); }
+  return n;
+}
+function exSummary(w){ return (w.exercises||[]).filter(e=>e.name).map(e=>e.name).join(" · ") || (w.notes||"Без вправ"); }
+
+/* ---------- navigation ---------- */
+let tab = (location.hash||"").slice(1);
+if (!["today","cal","progress","body","coach"].includes(tab)) tab = "today";
+document.querySelectorAll("nav.tabs button").forEach(b => b.addEventListener("click", () => go(b.dataset.tab)));
+function go(t){ tab = t; try { history.replaceState(null, "", "#"+t); } catch(e){} window.scrollTo(0,0); render(); }
+window.addEventListener("hashchange", ()=>{ const t=location.hash.slice(1); if (t && t!==tab && ["today","cal","progress","body","coach"].includes(t)) { tab=t; render(); }});
+$("#btnAddTop").addEventListener("click", ()=> openEditor({date: tab==="cal" ? calSel : todayISO()}));
+
+function render(){
+  document.querySelectorAll("nav.tabs button").forEach(b => b.setAttribute("aria-current", b.dataset.tab===tab ? "page" : "false"));
+  const v = $("#view");
+  if (!S.ready) { v.innerHTML = `<div class="empty">Завантажую твої записи…</div>`; return; }
+  ({today:rToday, cal:rCal, progress:rProgress, body:rBody, coach:rCoach})[tab](v);
+}
+
+function wItem(w){
+  return `<button class="witem" data-open="${esc(w.id)}"><span class="bar" style="background:${typeColor(w.type)}"></span>
+    <div><b>${esc(w.title||TYPES[w.type]||"Тренування")}</b><small>${esc(human(w.date))} · ${esc(exSummary(w))}</small></div>
+    <span class="pill ${w.status==="done"?"done":"planned"}">${w.status==="done"?"Виконано":"У планах"}</span></button>`;
+}
+function bindOpen(root){ root.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click", () => openEditor(S.items[b.dataset.open]))); }
+
+/* ---------- TODAY ---------- */
+function rToday(v){
+  const p = profile(), t = todayISO(), ws = workouts();
+  const mon = mondayOf(t);
+  const weekDone = ws.filter(w=>w.status==="done" && w.date>=mon && w.date<=addDays(mon,6)).length;
+  const target = p.weeklyTarget || 3;
+  const streak = weekStreak();
+  const todayList = ws.filter(w=>w.date===t);
+  const upcoming = ws.filter(w=>w.status!=="done" && w.date>t).slice(0,3);
+  const recent = ws.filter(w=>w.status==="done").slice(-3).reverse();
+  const overdue = ws.filter(w=>w.status!=="done" && w.date<t && w.date>=addDays(t,-7));
+  const totalDone = ws.filter(w=>w.status==="done").length;
+  const q = QUOTES[(parse(t).getDate()) % QUOTES.length];
+  const days = [...Array(7)].map((_,i)=>{ const d = addDays(mon,i); const dw = ws.filter(w=>w.date===d);
+    const cls = dw.some(w=>w.status==="done") ? "d" : dw.length ? "p" : "";
+    return `<div>${DOW[i]}<span class="${cls} ${d===t?"today":""}">${parse(d).getDate()}</span></div>`; }).join("");
+  const left = Math.max(0, target-weekDone);
+  const pr = prs(); const prCount = Object.keys(pr).length;
+  const badges = [
+    ["Перший крок","Перше тренування", totalDone>=1],
+    ["Десятка","10 тренувань", totalDone>=10],
+    ["Півсотні","50 тренувань", totalDone>=50],
+    ["Місяць у ритмі","4 тижні поспіль", streak>=4],
+    ["Ціль тижня", target+" за тиждень", weekDone>=target],
+    ["Рекордсменка","5 вправ з рекордом", prCount>=5]
+  ];
+  v.innerHTML = `
+    <section class="hero">
+      <div class="plates" aria-hidden="true"><i style="width:14px;height:90px"></i><i style="width:12px;height:70px"></i><i style="width:40px;height:8px"></i></div>
+      <span class="label">${esc(human(t))}${p.name? " · Привіт, "+esc(p.name):""}</span>
+      <div class="row" style="align-items:flex-end;gap:14px"><span class="streak">${streak}</span><p style="padding-bottom:6px">${streak===1?"тиждень":"тижнів"} поспіль<br>з тренуваннями</p></div>
+      <p>${weekDone>=target ? "Ціль цього тижня виконана. Ти молодець!" : `Цього тижня: ${weekDone} з ${target}. Ще ${left} — і тиждень зараховано.`}</p>
+    </section>
+    <section class="card"><div class="row between"><h2>Цей тиждень</h2><span class="muted" style="font-size:13px">${weekDone}/${target}</span></div><div class="weekbar">${days}</div></section>
+    ${overdue.length? `<section class="stack"><span class="label">Пропущені з плану</span><div class="wlist">${overdue.map(wItem).join("")}</div></section>`:""}
+    <section class="stack"><div class="row between"><span class="label">Сьогодні</span><button class="ghost" id="addToday">+ Додати</button></div>
+      ${todayList.length ? `<div class="wlist">${todayList.map(wItem).join("")}</div>` :
+      `<div class="empty"><span>На сьогодні нічого не заплановано.</span><div class="row" style="justify-content:center"><button class="primary" id="logNow">Записати тренування</button><button id="askPlan">Скласти план з Claude</button></div></div>`}
+    </section>
+    ${upcoming.length? `<section class="stack"><span class="label">Далі в планах</span><div class="wlist">${upcoming.map(wItem).join("")}</div></section>`:""}
+    <section class="card">
+      <span class="label">${p.why ? "Чому я це роблю" : "Думка дня"}</span>
+      <div class="quote">${esc(p.why || q)}</div>
+      ${p.goal ? `<div class="muted" style="font-size:13px">Моя мета: ${esc(p.goal)}</div>`:""}
+      <div class="row"><button class="small" id="motivate">Підбадьор мене</button><button class="small ghost" id="editGoals">${p.why||p.goal ? "Змінити мету" : "Записати свою мету"}</button></div>
+      <div id="motOut" class="muted" hidden></div>
+    </section>
+    ${recent.length? `<section class="stack"><span class="label">Останні тренування</span><div class="wlist">${recent.map(wItem).join("")}</div></section>`:""}
+    <section class="card"><h2>Досягнення</h2><div class="badges">${badges.map(b=>`<div class="badge ${b[2]?"on":"off"}"><b>${b[2]?"✓ ":""}${esc(b[0])}</b><span class="muted">${esc(b[1])}</span></div>`).join("")}</div></section>
+    ${ws.length===0 ? homeHelp() : ""}
+  `;
+  bindOpen(v);
+  $("#addToday", v)?.addEventListener("click", ()=>openEditor({date:t}));
+  $("#logNow", v)?.addEventListener("click", ()=>openEditor({date:t, status:"done"}));
+  $("#askPlan", v)?.addEventListener("click", ()=>{ coachMode="plan"; go("coach"); });
+  $("#editGoals", v).addEventListener("click", openGoals);
+  $("#motivate", v).addEventListener("click", async (e)=>{
+    const out = $("#motOut", v); out.hidden = false; e.target.disabled = true;
+    const r = await ask([{role:"user", content: context()+"\n\nНапиши мені коротке (2–4 речення) тепле, але не банальне підбадьорення, спираючись на мої реальні дані: прогрес, регулярність, що варто зробити сьогодні. Без емодзі-спаму, максимум одне."}], t=>{ out.textContent=t; });
+    out.textContent = r; e.target.disabled = false;
+  });
+}
+function homeHelp(){
+  return `<section class="card"><h2>Іконка на телефоні</h2>
+  <p class="muted" style="margin:0">Відкрий посилання на цей застосунок у браузері телефона (увійшовши в Claude) і додай його на головний екран: iPhone — Safari → «Поділитися» → «На екран „Додому“»; Android — Chrome → ⋮ → «Додати на головний екран».</p></section>`;
+}
+
+/* ---------- CALENDAR ---------- */
+let calMonth = todayISO().slice(0,7), calSel = todayISO();
+function rCal(v){
+  const [y,m] = calMonth.split("-").map(Number);
+  const first = new Date(y, m-1, 1); const start = addDays(iso(first), -((first.getDay()+6)%7));
+  const ws = workouts(); const byDay = {}; ws.forEach(w => (byDay[w.date] = byDay[w.date]||[]).push(w));
+  let cells = DOW.map(d=>`<div class="dow">${d}</div>`).join("");
+  for (let i=0;i<42;i++){
+    const d = addDays(start,i); const inM = d.slice(0,7)===calMonth; const list = byDay[d]||[];
+    if (i>=35 && !inM && i%7===0) break;
+    cells += `<button data-day="${d}" class="${inM?"":"out"} ${d===todayISO()?"today":""} ${d===calSel?"sel":""}" aria-label="${esc(human(d))}${list.length? ", тренувань: "+list.length:""}">${parse(d).getDate()}
+      <span class="dots">${list.slice(0,3).map(w=>`<i class="${w.status==="done"?"":"pl"}" style="background:${typeColor(w.type)}"></i>`).join("")}</span></button>`;
+  }
+  const sel = byDay[calSel]||[];
+  const monthDone = ws.filter(w=>w.status==="done" && w.date.slice(0,7)===calMonth);
+  const mins = monthDone.reduce((a,w)=>a+(num(w.duration)||0),0);
+  v.innerHTML = `
+    <section class="card">
+      <div class="row between"><button class="small" id="prevM" aria-label="Попередній місяць">‹</button><h2 style="text-transform:capitalize">${MONTHS[m-1]} ${y}</h2><button class="small" id="nextM" aria-label="Наступний місяць">›</button></div>
+      <div class="cal">${cells}</div>
+      <div class="row muted" style="font-size:12px;gap:14px"><span class="row" style="gap:5px"><span class="dots"><i style="background:var(--done)"></i></span>виконано</span><span class="row" style="gap:5px"><span class="dots"><i class="pl"></i></span>у планах</span></div>
+    </section>
+    <div class="grid3"><div class="stat"><small>Тренувань</small><b>${monthDone.length}</b></div><div class="stat"><small>Хвилин</small><b>${fmt(mins)}</b></div><div class="stat"><small>Заплановано</small><b>${ws.filter(w=>w.status!=="done"&&w.date.slice(0,7)===calMonth).length}</b></div></div>
+    <section class="stack"><div class="row between"><span class="label">${esc(human(calSel))}</span><button class="ghost" id="addDay">+ Додати</button></div>
+      ${sel.length? `<div class="wlist">${sel.map(wItem).join("")}</div>` : `<div class="empty">Цього дня тренувань немає.</div>`}
+    </section>`;
+  bindOpen(v);
+  v.querySelectorAll("[data-day]").forEach(b=>b.addEventListener("click",()=>{ calSel=b.dataset.day; if (calSel.slice(0,7)!==calMonth) calMonth=calSel.slice(0,7); render(); }));
+  const shift = n => { const d = new Date(y, m-1+n, 1); calMonth = iso(d).slice(0,7); render(); };
+  $("#prevM",v).addEventListener("click",()=>shift(-1)); $("#nextM",v).addEventListener("click",()=>shift(1));
+  $("#addDay",v).addEventListener("click",()=>openEditor({date:calSel}));
+}
+
+/* ---------- chart ---------- */
+function lineChart(pts, unit){
+  if (pts.length < 2) return `<div class="empty">${pts.length? "Ще одна точка, і з'явиться графік." : "Поки немає даних для графіка."}</div>`;
+  const W=340, H=170, L=36, R=12, T=14, B=24;
+  const xs = pts.map(p=>parse(p.x).getTime()), ys = pts.map(p=>p.y);
+  let x0=Math.min(...xs), x1=Math.max(...xs); if (x1===x0) x1=x0+864e5;
+  let y0=Math.min(...ys), y1=Math.max(...ys); const padY = Math.max((y1-y0)*0.15, 1); y0 -= padY; y1 += padY;
+  const X = t => L + (t-x0)/(x1-x0)*(W-L-R), Y = y => T + (1-(y-y0)/(y1-y0))*(H-T-B);
+  const ticks = [0,1,2,3].map(i=> y0 + (y1-y0)*i/3);
+  const line = pts.map((p,i)=>(i?"L":"M")+X(xs[i]).toFixed(1)+" "+Y(p.y).toFixed(1)).join(" ");
+  const area = line + ` L${X(xs[xs.length-1]).toFixed(1)} ${H-B} L${X(xs[0]).toFixed(1)} ${H-B} Z`;
+  const last = pts[pts.length-1], lx = X(xs[xs.length-1]), ly = Y(last.y);
+  const dl = s => { const d=parse(s); return d.getDate()+"."+pad(d.getMonth()+1); };
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Графік, остання точка ${fmt(last.y)} ${esc(unit)}">
+    ${ticks.map(t=>`<line x1="${L}" x2="${W-R}" y1="${Y(t).toFixed(1)}" y2="${Y(t).toFixed(1)}" stroke="var(--line)" stroke-width="1"/><text x="${L-6}" y="${(Y(t)+3).toFixed(1)}" text-anchor="end">${fmt(t)}</text>`).join("")}
+    <path d="${area}" fill="var(--accent)" fill-opacity=".12"/>
+    <path d="${line}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    ${pts.map((p,i)=>`<circle cx="${X(xs[i]).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="2.5" fill="var(--accent)"/>`).join("")}
+    <circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="5" fill="var(--surface)" stroke="var(--accent)" stroke-width="2.5"/>
+    <text x="${L}" y="${H-6}">${dl(pts[0].x)}</text><text x="${W-R}" y="${H-6}" text-anchor="end">${dl(last.x)}</text>
+  </svg>`;
+}
+
+/* ---------- PROGRESS ---------- */
+let progEx = null;
+function rProgress(v){
+  const done = workouts().filter(w=>w.status==="done");
+  const pr = prs(); const names = Object.keys(pr).sort((a,b)=>a.localeCompare(b,"uk"));
+  if (!progEx || !pr[progEx]) progEx = names[0] || null;
+  const pts = []; if (progEx) done.forEach(w => (w.exercises||[]).forEach(ex => { if (ex.name && ex.name.trim()===progEx){ const b=bestSet(ex); if (b) pts.push({x:w.date, y:b.w}); }}));
+  const first = pts[0], last = pts[pts.length-1];
+  const since30 = done.filter(w=>w.date>=addDays(todayISO(),-30));
+  const vol = since30.reduce((a,w)=>a+(w.exercises||[]).reduce((b,ex)=>b+(ex.sets||[]).reduce((c,s)=>c+(num(s.w)||0)*(num(s.r)||0),0),0),0);
+  v.innerHTML = `
+    <h1>Прогрес у вагах</h1>
+    <div class="grid3"><div class="stat"><small>За 30 днів</small><b>${since30.length}</b><small>тренувань</small></div><div class="stat"><small>Тоннаж</small><b>${fmt(vol/1000)}</b><small>тонн піднято</small></div><div class="stat"><small>Рекордів</small><b>${names.length}</b><small>вправ</small></div></div>
+    <section class="card">
+      ${names.length ? `<label class="field"><span>Вправа</span><select id="exSel">${names.map(n=>`<option ${n===progEx?"selected":""}>${esc(n)}</option>`).join("")}</select></label>
+      ${first && last && pts.length>1 ? `<div class="row" style="gap:18px"><div><div class="label">Було</div><b style="font-size:20px">${fmt(first.y)} кг</b></div><div><div class="label">Зараз</div><b style="font-size:20px">${fmt(last.y)} кг</b></div><div><div class="label">Зміна</div><b style="font-size:20px;color:${last.y>=first.y?"var(--done)":"var(--danger)"}">${last.y>=first.y?"+":""}${fmt(last.y-first.y)} кг</b></div></div>`:""}
+      ${lineChart(pts,"кг")}
+      <div class="muted" style="font-size:12px">Найбільша вага в підході за кожне тренування.</div>`
+      : `<div class="empty">Записуй вагу в підходах (повтори × кг), і тут з'явиться графік прогресу по кожній вправі.<button class="primary" id="logFirst">Записати тренування</button></div>`}
+    </section>
+    ${names.length? `<section class="card"><h2>Мої рекорди</h2><div class="prs">${names.map(n=>`<div><span>${esc(n)}</span><b>${fmt(pr[n].w)} кг × ${esc(pr[n].r||"?")} <span class="muted" style="font-weight:500">· ${parse(pr[n].date).getDate()} ${MONTHS_G[parse(pr[n].date).getMonth()]}</span></b></div>`).join("")}</div></section>`:""}
+  `;
+  $("#exSel",v)?.addEventListener("change", e=>{ progEx = e.target.value; render(); });
+  $("#logFirst",v)?.addEventListener("click", ()=>openEditor({date:todayISO(), status:"done"}));
+}
+
+/* ---------- BODY ---------- */
+const MEAS = [["weight","Вага","кг"],["waist","Талія","см"],["hips","Стегна","см"],["chest","Груди","см"],["arm","Біцепс","см"],["thigh","Стегно (нога)","см"]];
+let bodyMetric = "weight";
+function rBody(v){
+  const bs = bodies(); const p = profile();
+  const pts = bs.filter(b=>num(b[bodyMetric])!=null).map(b=>({x:b.date, y:num(b[bodyMetric])}));
+  const m = MEAS.find(x=>x[0]===bodyMetric);
+  const lastW = [...bs].reverse().find(b=>num(b.weight)!=null), firstW = bs.find(b=>num(b.weight)!=null);
+  v.innerHTML = `
+    <h1>Тіло та заміри</h1>
+    <div class="grid3"><div class="stat"><small>Зараз</small><b>${lastW?fmt(num(lastW.weight)):"—"}</b><small>кг</small></div>
+      <div class="stat"><small>Зміна</small><b>${lastW&&firstW&&lastW!==firstW? ((num(lastW.weight)-num(firstW.weight)>0?"+":"")+fmt(num(lastW.weight)-num(firstW.weight))) : "—"}</b><small>кг від старту</small></div>
+      <div class="stat"><small>Ціль</small><b>${p.targetWeight?fmt(p.targetWeight):"—"}</b><small>${p.targetWeight&&lastW? "ще "+fmt(Math.abs(num(lastW.weight)-p.targetWeight))+" кг":"кг"}</small></div></div>
+    <section class="card">
+      <div class="chips">${MEAS.map(x=>`<button class="chip" data-m="${x[0]}" aria-pressed="${x[0]===bodyMetric}">${x[1]}</button>`).join("")}</div>
+      ${lineChart(pts, m[2])}
+    </section>
+    <button class="primary full" id="addBody">+ Записати заміри</button>
+    <section class="stack"><span class="label">Історія</span>
+      ${bs.length? `<div class="wlist">${[...bs].reverse().map(b=>`<button class="witem" data-body="${esc(b.id)}"><span class="bar" style="background:var(--accent)"></span><div><b>${esc(human(b.date))}</b><small>${MEAS.filter(x=>num(b[x[0]])!=null).map(x=>x[1]+" "+fmt(num(b[x[0]]))+" "+x[2]).join(" · ")||"—"}${b.note?" · "+esc(b.note):""}</small></div><span></span></button>`).join("")}</div>` : `<div class="empty">Зафіксуй вагу й заміри сьогодні, щоб через місяць побачити різницю. Заміри кращі за вагу: м'язи важать більше, а об'єми чесніше показують зміни.</div>`}
+    </section>
+    <section class="card"><h2>Мій профіль і цілі</h2><div class="muted">${p.goal?esc(p.goal):"Мета ще не записана."} ${p.weeklyTarget?"· "+p.weeklyTarget+" тренування на тиждень":""}</div><button id="goals">Редагувати профіль</button></section>
+    ${homeHelp()}`;
+  v.querySelectorAll("[data-m]").forEach(b=>b.addEventListener("click",()=>{ bodyMetric=b.dataset.m; render(); }));
+  $("#addBody",v).addEventListener("click",()=>openBody({date:todayISO()}));
+  v.querySelectorAll("[data-body]").forEach(b=>b.addEventListener("click",()=>openBody(S.items[b.dataset.body])));
+  $("#goals",v).addEventListener("click",openGoals);
+}
+
+/* ---------- sheets ---------- */
+function sheet(html){
+  const root = $("#sheetRoot"); root.innerHTML = `<div class="sheet-bg"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`;
+  const bg = $(".sheet-bg", root); bg.addEventListener("click", e=>{ if (e.target===bg) closeSheet(); });
+  document.body.style.overflow="hidden";
+  return $(".sheet", root);
+}
+function closeSheet(){ $("#sheetRoot").innerHTML=""; document.body.style.overflow=""; }
+document.addEventListener("keydown", e=>{ if (e.key==="Escape" && $("#sheetRoot").innerHTML) closeSheet(); });
+
+function openBody(b){
+  const d = Object.assign({id:null, date:todayISO()}, b);
+  const el = sheet(`<div class="row between"><h2>${d.id?"Заміри":"Нові заміри"}</h2><button class="ghost" data-x>Закрити</button></div>
+    <label class="field"><span>Дата</span><input type="date" id="bDate" value="${esc(d.date)}"></label>
+    <div class="grid2">${MEAS.map(x=>`<label class="field"><span>${x[1]}, ${x[2]}</span><input id="b_${x[0]}" inputmode="decimal" value="${esc(d[x[0]]??"")}" placeholder="—"></label>`).join("")}</div>
+    <label class="field"><span>Нотатка (самопочуття, цикл, сон…)</span><input id="bNote" value="${esc(d.note||"")}"></label>
+    <div class="row"><button class="primary" id="bSave" style="flex:1">Зберегти</button>${d.id?`<button class="danger" id="bDel">Видалити</button>`:""}</div>`);
+  $("[data-x]",el).addEventListener("click",closeSheet);
+  $("#bSave",el).addEventListener("click",()=>{
+    const o = {kind:"body", date:$("#bDate",el).value||todayISO(), note:$("#bNote",el).value.trim()};
+    MEAS.forEach(x=>{ o[x[0]] = num($("#b_"+x[0],el).value); });
+    put(d.id||uid("b_"), o); closeSheet(); toast("Заміри збережено");
+  });
+  $("#bDel",el)?.addEventListener("click",()=>confirmDel(el, ()=>{ del(d.id); closeSheet(); }));
+}
+function confirmDel(el, fn){
+  const b = $("#bDel",el) || $("#wDel",el); if (b.dataset.armed){ fn(); return; }
+  b.dataset.armed="1"; b.textContent="Точно видалити?"; setTimeout(()=>{ if(b.isConnected){ b.dataset.armed=""; b.textContent="Видалити"; }}, 3000);
+}
+function openGoals(){
+  const p = profile();
+  const el = sheet(`<div class="row between"><h2>Профіль і цілі</h2><button class="ghost" data-x>Закрити</button></div>
+    <label class="field"><span>Як до тебе звертатись</span><input id="gName" value="${esc(p.name||"")}"></label>
+    <label class="field"><span>Моя мета</span><input id="gGoal" value="${esc(p.goal||"")}" placeholder="Напр.: підтягнути сідниці й присісти 60 кг"></label>
+    <label class="field"><span>Чому це важливо для мене (покажу на головній)</span><textarea id="gWhy" placeholder="Напр.: хочу відчувати себе сильною і мати енергію на все">${esc(p.why||"")}</textarea></label>
+    <div class="grid2"><label class="field"><span>Тренувань на тиждень</span><input id="gWeek" type="number" min="1" max="14" value="${esc(p.weeklyTarget||3)}"></label>
+    <label class="field"><span>Цільова вага, кг</span><input id="gTW" inputmode="decimal" value="${esc(p.targetWeight??"")}"></label></div>
+    <label class="field"><span>Рівень, обмеження, травми (для порад Claude)</span><textarea id="gNotes" placeholder="Напр.: займаюсь пів року, болить коліно при випадах, зал + гантелі вдома">${esc(p.notes||"")}</textarea></label>
+    <button class="primary" id="gSave">Зберегти</button>`);
+  $("[data-x]",el).addEventListener("click",closeSheet);
+  $("#gSave",el).addEventListener("click",()=>{
+    put("profile",{kind:"profile", name:$("#gName",el).value.trim(), goal:$("#gGoal",el).value.trim(), why:$("#gWhy",el).value.trim(),
+      weeklyTarget: Math.max(1, Math.min(14, parseInt($("#gWeek",el).value)||3)), targetWeight:num($("#gTW",el).value), notes:$("#gNotes",el).value.trim()});
+    closeSheet(); toast("Збережено");
+  });
+}
+
+/* workout editor */
+let ED = null;
+function openEditor(w){
+  const base = {id:null, date:todayISO(), title:"", type:"strength", status: (w && w.date && w.date>todayISO()) ? "planned" : "done", duration:"", energy:3, notes:"", exercises:[]};
+  ED = JSON.parse(JSON.stringify(Object.assign(base, w||{})));
+  if (!ED.exercises.length && ED.type==="strength") ED.exercises.push({name:"", sets:[{r:"",w:""}]});
+  const el = sheet(`<div id="edBody" class="stack"></div>`);
+  drawEditor(el);
+}
+function drawEditor(el){
+  const b = $("#edBody", el);
+  b.innerHTML = `<div class="row between"><h2>${ED.id?"Тренування":"Нове тренування"}</h2><button class="ghost" data-x>Закрити</button></div>
+    <div class="seg" style="grid-template-columns:1fr 1fr"><button data-st="done" aria-pressed="${ED.status==="done"}">✓ Виконано</button><button data-st="planned" aria-pressed="${ED.status!=="done"}">У планах</button></div>
+    <div class="grid2"><label class="field"><span>Дата</span><input type="date" data-f="date" value="${esc(ED.date)}"></label>
+    <label class="field"><span>Тривалість, хв</span><input inputmode="numeric" data-f="duration" value="${esc(ED.duration)}" placeholder="60"></label></div>
+    <label class="field"><span>Назва</span><input data-f="title" value="${esc(ED.title)}" placeholder="Напр.: Ноги та сідниці"></label>
+    <div class="chips">${Object.entries(TYPES).map(([k,l])=>`<button class="chip" data-ty="${k}" aria-pressed="${ED.type===k}">${l}</button>`).join("")}</div>
+    <div class="stack" id="exs">${ED.exercises.map((ex,i)=>`<div class="ex">
+      <div class="row" style="flex-wrap:nowrap"><input list="exList" data-exn="${i}" value="${esc(ex.name)}" placeholder="Вправа"><button class="small danger" data-rmex="${i}" aria-label="Прибрати вправу">✕</button></div>
+      ${ex.tip?`<div class="muted" style="font-size:12px">${esc(ex.tip)}</div>`:""}
+      <div class="set"><span></span><span class="label">Повтори</span><span class="label">Вага, кг</span><span></span></div>
+      ${ex.sets.map((s,j)=>`<div class="set"><span class="n">${j+1}</span><input inputmode="numeric" data-sr="${i}:${j}" value="${esc(s.r)}" placeholder="10"><input inputmode="decimal" data-sw="${i}:${j}" value="${esc(s.w)}" placeholder="0"><button class="small danger" data-rms="${i}:${j}" aria-label="Прибрати підхід">−</button></div>`).join("")}
+      <button class="small" data-adds="${i}">+ Підхід</button></div>`).join("")}</div>
+    <button id="addEx">+ Вправа</button>
+    ${ED.status==="done"?`<div class="field"><span class="label">Як почувалась</span><div class="chips">${["Важко","Так собі","Нормально","Добре","Вогонь"].map((l,i)=>`<button class="chip" data-en="${i+1}" aria-pressed="${ED.energy===i+1}">${l}</button>`).join("")}</div></div>`:""}
+    <label class="field"><span>Нотатки</span><textarea data-f="notes" placeholder="Що вийшло, що змінити наступного разу">${esc(ED.notes)}</textarea></label>
+    <div class="row"><button class="primary" id="wSave" style="flex:1">Зберегти</button>${ED.id?`<button id="wDup" class="small">Повторити</button><button class="danger" id="wDel">Видалити</button>`:""}</div>`;
+  $("[data-x]",b).addEventListener("click",closeSheet);
+  b.querySelectorAll("[data-f]").forEach(i=>i.addEventListener("input",()=>{ ED[i.dataset.f]=i.value; }));
+  b.querySelectorAll("[data-exn]").forEach(i=>i.addEventListener("input",()=>{ ED.exercises[+i.dataset.exn].name=i.value; }));
+  b.querySelectorAll("[data-sr]").forEach(i=>i.addEventListener("input",()=>{ const [a,c]=i.dataset.sr.split(":"); ED.exercises[a].sets[c].r=i.value; }));
+  b.querySelectorAll("[data-sw]").forEach(i=>i.addEventListener("input",()=>{ const [a,c]=i.dataset.sw.split(":"); ED.exercises[a].sets[c].w=i.value; }));
+  b.querySelectorAll("[data-st]").forEach(x=>x.addEventListener("click",()=>{ ED.status=x.dataset.st; drawEditor(el); }));
+  b.querySelectorAll("[data-ty]").forEach(x=>x.addEventListener("click",()=>{ ED.type=x.dataset.ty; drawEditor(el); }));
+  b.querySelectorAll("[data-en]").forEach(x=>x.addEventListener("click",()=>{ ED.energy=+x.dataset.en; drawEditor(el); }));
+  b.querySelectorAll("[data-rmex]").forEach(x=>x.addEventListener("click",()=>{ ED.exercises.splice(+x.dataset.rmex,1); drawEditor(el); }));
+  b.querySelectorAll("[data-adds]").forEach(x=>x.addEventListener("click",()=>{ const ex=ED.exercises[+x.dataset.adds]; const l=ex.sets[ex.sets.length-1]||{r:"",w:""}; ex.sets.push({r:l.r,w:l.w}); drawEditor(el); }));
+  b.querySelectorAll("[data-rms]").forEach(x=>x.addEventListener("click",()=>{ const [a,c]=x.dataset.rms.split(":"); ED.exercises[a].sets.splice(+c,1); if(!ED.exercises[a].sets.length) ED.exercises[a].sets.push({r:"",w:""}); drawEditor(el); }));
+  $("#addEx",b).addEventListener("click",()=>{ ED.exercises.push({name:"",sets:[{r:"",w:""}]}); drawEditor(el); setTimeout(()=>{ const ins=b.querySelectorAll("[data-exn]"); ins[ins.length-1]?.focus(); },0); });
+  $("#wSave",b).addEventListener("click",()=>{
+    const o = JSON.parse(JSON.stringify(ED)); const id = o.id || uid("w_"); delete o.id;
+    o.kind="workout"; o.date = o.date || todayISO(); o.createdAt = o.createdAt || Date.now();
+    o.exercises = o.exercises.filter(e=>e.name.trim()).map(e=>({name:e.name.trim(), tip:e.tip||"", sets:e.sets.filter(s=>String(s.r).trim()||String(s.w).trim())}));
+    const before = prs();
+    put(id, o); closeSheet();
+    if (o.status==="done") {
+      const newPR = o.exercises.find(e=>{ const bs=bestSet(e); return bs && (!before[e.name] || bs.w>before[e.name].w) && before[e.name]; });
+      toast(newPR ? "Новий рекорд: "+newPR.name+"!" : "Тренування записано. Так тримати!");
+    } else toast("Додано в план");
+  });
+  $("#wDup",b)?.addEventListener("click",()=>{ const c = JSON.parse(JSON.stringify(ED)); c.id=null; c.createdAt=null; c.date=todayISO(); c.status="done"; c.notes=""; openEditor(c); });
+  $("#wDel",b)?.addEventListener("click",()=>confirmDel(b, ()=>{ del(ED.id); closeSheet(); }));
+}
+
+/* ---------- AI coach ---------- */
+let sampleFn; const sampleReady = (async()=>{ try { sampleFn = window.claude && claude.use ? await claude.use("sample") : null; } catch(e){ sampleFn=null; } return sampleFn; })();
+function context(){
+  const p = profile(); const ws = workouts();
+  const done = ws.filter(w=>w.status==="done").slice(-12);
+  const planned = ws.filter(w=>w.status!=="done" && w.date>=todayISO()).slice(0,8);
+  const bs = bodies().slice(-6); const pr = prs();
+  const wl = w => `- ${w.date} «${w.title||TYPES[w.type]}» (${TYPES[w.type]||w.type}${w.duration?", "+w.duration+" хв":""}${w.energy&&w.status==="done"?", самопочуття "+w.energy+"/5":""}): ${(w.exercises||[]).map(e=>e.name+" "+(e.sets||[]).map(s=>(s.r||"?")+"×"+(s.w||0)+"кг").join(", ")).join("; ")}${w.notes?" | нотатка: "+w.notes:""}`;
+  return `Ти — особистий фітнес-тренер у застосунку «Ритм». Відповідай українською, звертайся на «ти», до жінки. Будь конкретною, практичною, підтримуючою, без зайвої води. Безпека важливіша за швидкий результат; при болях радь звернутися до лікаря.
+Сьогодні: ${todayISO()}.
+ПРОФІЛЬ: ім'я: ${p.name||"—"}; мета: ${p.goal||"—"}; чому важливо: ${p.why||"—"}; тренувань на тиждень: ${p.weeklyTarget||3}; цільова вага: ${p.targetWeight??"—"}; рівень/обмеження: ${p.notes||"—"}.
+ОСТАННІ ВИКОНАНІ ТРЕНУВАННЯ:
+${done.map(wl).join("\n")||"немає"}
+ЗАПЛАНОВАНІ:
+${planned.map(wl).join("\n")||"немає"}
+РЕКОРДИ: ${Object.entries(pr).map(([k,v])=>k+" "+v.w+"кг×"+v.r).join("; ")||"немає"}
+ЗАМІРИ ТІЛА: ${bs.map(b=>b.date+": "+MEAS.filter(x=>num(b[x[0]])!=null).map(x=>x[1]+" "+b[x[0]]+x[2]).join(", ")).join(" | ")||"немає"}
+Тижнів поспіль з тренуваннями: ${weekStreak()}.`;
+}
+async function ask(messages, onText){
+  await sampleReady;
+  if (!sampleFn) return "Помічник Claude недоступний у цьому перегляді. Відкрий застосунок у claude.ai, увійшовши в акаунт.";
+  try { const r = await sampleFn(messages, {cache:false, onText: onText ? ({text})=>onText(text) : undefined}); return r.text; }
+  catch(e){ if (e && e.code==="not_granted") return "Ти не дозволила застосунку звертатися до Claude. Дозвіл можна змінити в меню артефакту «Permissions»."; if (e && e.code==="rate_limited") return "Забагато запитів поспіль. Спробуй за хвилину."; return "Не вийшло отримати відповідь. Спробуй ще раз."; }
+}
+function md(t){ return esc(t).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/^#{1,4}\s*(.+)$/gm,"<strong>$1</strong>"); }
+
+let coachMode = "chat";
+let chat = lsGet("ritm.chat", []);
+let planDraft = null, exDraft = null, busy = false;
+function rCoach(v){
+  v.innerHTML = `<h1>Тренер</h1>
+    <div class="seg"><button data-cm="chat" aria-pressed="${coachMode==="chat"}">Чат</button><button data-cm="plan" aria-pressed="${coachMode==="plan"}">План</button><button data-cm="ex" aria-pressed="${coachMode==="ex"}">Вправи</button></div>
+    <div id="cm" class="stack"></div>`;
+  v.querySelectorAll("[data-cm]").forEach(b=>b.addEventListener("click",()=>{ coachMode=b.dataset.cm; render(); }));
+  const c = $("#cm",v);
+  if (coachMode==="chat") coachChat(c); else if (coachMode==="plan") coachPlan(c); else coachEx(c);
+}
+function coachChat(c){
+  c.innerHTML = `<p class="muted" style="margin:0">Claude бачить твій профіль, останні тренування, рекорди й заміри, тож поради будуть під тебе.</p>
+    <div class="msgs" id="msgs">${chat.length? chat.map(m=>`<div class="msg ${m.role==="user"?"me":"ai"}">${m.role==="user"?esc(m.content):md(m.content)}</div>`).join("") : ""}</div>
+    ${!chat.length? `<div class="chips">${["Як мені прогресувати в присіданнях?","Що змінити, якщо вага стоїть?","Чим замінити випади, якщо болить коліно?","Проаналізуй мій останній тиждень"].map(q=>`<button class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div>`:""}
+    <form id="chatForm" class="row" style="flex-wrap:nowrap"><input id="chatIn" placeholder="Запитай про тренування…" autocomplete="off"><button class="primary" ${busy?"disabled":""}>→</button></form>
+    ${chat.length? `<button class="ghost" id="clr" style="align-self:flex-start">Почати нову розмову</button>`:""}`;
+  const send = async q => {
+    if (!q.trim() || busy) return; busy = true;
+    chat.push({role:"user", content:q.trim()}); chat.push({role:"assistant", content:"Думаю…"}); render();
+    const msgs = chat.slice(0,-1).slice(-12).map(m=>({role:m.role, content:m.content}));
+    while (msgs.length && msgs[0].role!=="user") msgs.shift();
+    msgs[0] = {role:"user", content: context()+"\n\n---\n"+msgs[0].content};
+    const box = () => document.querySelector("#msgs .msg.ai:last-child");
+    const r = await ask(msgs, t=>{ const b=box(); if (b) b.innerHTML = md(t); });
+    chat[chat.length-1].content = r; busy=false; lsSet("ritm.chat", chat.slice(-30)); render();
+    window.scrollTo(0, document.body.scrollHeight);
+  };
+  $("#chatForm",c).addEventListener("submit",e=>{ e.preventDefault(); send($("#chatIn",c).value); });
+  c.querySelectorAll("[data-q]").forEach(b=>b.addEventListener("click",()=>send(b.dataset.q)));
+  $("#clr",c)?.addEventListener("click",()=>{ chat=[]; lsSet("ritm.chat",[]); render(); });
+}
+function chipGroup(id, opts, multi, sel){ return `<div class="chips" data-group="${id}" data-multi="${multi?1:0}">${opts.map(o=>`<button type="button" class="chip" data-v="${esc(o)}" aria-pressed="${sel.includes(o)}">${esc(o)}</button>`).join("")}</div>`; }
+function bindChips(c){ c.querySelectorAll("[data-group]").forEach(g=>g.querySelectorAll(".chip").forEach(b=>b.addEventListener("click",()=>{
+  if (g.dataset.multi!=="1") g.querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed","false"));
+  b.setAttribute("aria-pressed", b.getAttribute("aria-pressed")==="true"?"false":"true"); }))); }
+const chipVals = (c,id) => [...c.querySelectorAll(`[data-group="${id}"] .chip[aria-pressed="true"]`)].map(b=>b.dataset.v);
+
+function coachPlan(c){
+  const p = profile();
+  c.innerHTML = `<section class="card">
+    <h2>План тренувань від Claude</h2>
+    <div class="field"><span class="label">Мета</span>${chipGroup("goal",["Сила","Сідниці й ноги","Схуднення","Рельєф","Витривалість","Загальна форма"],true,["Загальна форма"])}</div>
+    <div class="field"><span class="label">Днів на тиждень</span>${chipGroup("days",["2","3","4","5"],false,[String(Math.min(5,Math.max(2,p.weeklyTarget||3)))])}</div>
+    <div class="field"><span class="label">Де тренуюсь</span>${chipGroup("where",["Зал","Вдома з гантелями","Вдома без інвентарю","Вулиця"],true,["Зал"])}</div>
+    <div class="field"><span class="label">Рівень</span>${chipGroup("lvl",["Новачок","Середній","Досвідчена"],false,["Середній"])}</div>
+    <div class="grid2"><label class="field"><span>Тривалість, хв</span><input id="pDur" inputmode="numeric" value="60"></label>
+    <label class="field"><span>Тижнів у календар</span><select id="pWeeks"><option>1</option><option>2</option><option selected>4</option><option>6</option><option>8</option></select></label></div>
+    <label class="field"><span>Початок</span><input type="date" id="pStart" value="${addDays(todayISO(),1)}"></label>
+    <label class="field"><span>Побажання та обмеження</span><textarea id="pWish" placeholder="Напр.: болить поперек, хочу більше на сідниці, у вівторок і четвер не можу">${esc(p.notes||"")}</textarea></label>
+    <button class="primary" id="pGo" ${busy?"disabled":""}>${busy?"Складаю план…":"Скласти план"}</button>
+  </section><div id="pOut" class="stack"></div>`;
+  bindChips(c);
+  if (planDraft) drawPlan($("#pOut",c));
+  $("#pGo",c).addEventListener("click", async ()=>{
+    if (!(await sampleReady)) { $("#pOut",c).innerHTML = `<div class="empty">Помічник Claude недоступний у цьому перегляді.</div>`; return; }
+    busy = true; const btn=$("#pGo",c); btn.disabled=true; btn.textContent="Складаю план… (до хвилини)";
+    const days = +(chipVals(c,"days")[0]||3);
+    const prompt = context()+`
+
+Склади тижневий шаблон тренувань.
+Мета: ${chipVals(c,"goal").join(", ")||"загальна форма"}. Днів на тиждень: ${days}. Місце: ${chipVals(c,"where").join(", ")||"зал"}. Рівень: ${chipVals(c,"lvl")[0]||"середній"}. Тривалість: ${$("#pDur",c).value||60} хв. Побажання/обмеження: ${$("#pWish",c).value||"немає"}.
+Тиждень починається з дня з індексом 0 (${human($("#pStart",c).value||todayISO())}). Рівномірно розподіли дні з відпочинком між ними, враховуй побажання щодо днів.
+Якщо в даних є мої робочі ваги — пропонуй конкретні ваги, інакше weight = null.
+Поверни ТІЛЬКИ JSON такого вигляду:
+{"title":"коротка назва плану","summary":"2-3 речення: логіка плану і як прогресувати з тижня на тиждень","days":[{"day":0,"title":"назва тренування","type":"strength|cardio|stretch|other","duration":60,"exercises":[{"name":"назва вправи українською","sets":3,"reps":"10-12","weight":null,"tip":"коротка порада щодо техніки"}],"notes":"розминка/заминка/кардіо"}]}
+Рівно ${days} елементів у days, day від 0 до 6.`;
+    try {
+      planDraft = await sampleFn.json(prompt, {modelTier:"default"});
+      planDraft._start = $("#pStart",c).value || addDays(todayISO(),1); planDraft._weeks = +$("#pWeeks",c).value;
+    } catch(e){ planDraft = null; toast(e&&e.code==="not_granted" ? "Потрібен дозвіл на звернення до Claude" : "Не вдалося скласти план, спробуй ще раз"); }
+    busy=false; render();
+  });
+}
+function drawPlan(out){
+  const p = planDraft; if (!p || !Array.isArray(p.days)) { out.innerHTML=""; return; }
+  out.innerHTML = `<section class="card"><h2>${esc(p.title||"Твій план")}</h2><p class="muted" style="margin:0">${esc(p.summary||"")}</p>
+    ${p.days.map(d=>`<div class="plan-day"><div class="row between"><b>${esc(DOW[(parse(addDays(p._start, +d.day||0)).getDay()+6)%7])} · ${esc(d.title)}</b><span class="muted" style="font-size:12px">${esc(d.duration||"")} хв</span></div>
+      <ul>${(d.exercises||[]).map(e=>`<li>${esc(e.name)} — ${esc(e.sets)}×${esc(e.reps)}${e.weight?", "+esc(e.weight)+" кг":""}${e.tip?`<br><span class="muted" style="font-size:12px">${esc(e.tip)}</span>`:""}</li>`).join("")}</ul>
+      ${d.notes?`<span class="muted" style="font-size:13px">${esc(d.notes)}</span>`:""}</div>`).join("")}
+    <div class="row"><button class="primary" id="pAdd" style="flex:1">Додати в календар на ${p._weeks} тиж.</button><button id="pDrop">Скинути</button></div></section>`;
+  $("#pAdd",out).addEventListener("click", async ()=>{
+    let n=0;
+    for (let wk=0; wk<p._weeks; wk++) for (const d of p.days) {
+      const date = addDays(p._start, wk*7 + (Math.max(0,Math.min(6,+d.day||0))));
+      const ty = TYPES[d.type] ? d.type : "strength";
+      put(uid("w_"), {kind:"workout", date, title:d.title||"Тренування", type:ty, status:"planned", duration:String(d.duration||""), energy:3,
+        notes:(d.notes||"") + (wk===0 && p.title ? "" : ""), plan:p.title||"", createdAt:Date.now()+n,
+        exercises:(d.exercises||[]).map(e=>({name:String(e.name||""), tip:String(e.tip||""), sets:[...Array(Math.max(1,Math.min(10,parseInt(e.sets)||3)))].map(()=>({r:String(e.reps||"").split("-").pop(), w:e.weight!=null?String(e.weight):""}))}))});
+      n++;
+    }
+    planDraft=null; toast("Додано "+n+" тренувань у календар"); calSel=p._start; calMonth=p._start.slice(0,7); go("cal");
+  });
+  $("#pDrop",out).addEventListener("click",()=>{ planDraft=null; render(); });
+}
+function coachEx(c){
+  c.innerHTML = `<section class="card"><h2>Підбір вправ</h2>
+    <div class="field"><span class="label">Що тренуємо</span>${chipGroup("mus",["Сідниці","Ноги","Спина","Плечі","Груди","Руки","Прес / кор","Все тіло"],true,["Сідниці"])}</div>
+    <div class="field"><span class="label">Інвентар</span>${chipGroup("eq",["Тренажери","Штанга","Гантелі","Резинки","Без інвентарю"],true,["Гантелі"])}</div>
+    <label class="field"><span>Вимоги та обмеження</span><textarea id="eWish" placeholder="Напр.: без навантаження на коліна, щоб можна було вдома, хочу щось нове замість присідань"></textarea></label>
+    <button class="primary" id="eGo" ${busy?"disabled":""}>Підібрати вправи</button></section><div id="eOut" class="stack"></div>`;
+  bindChips(c);
+  const draw = () => { const o=$("#eOut",c); if (!exDraft || !Array.isArray(exDraft.exercises)) { o.innerHTML=""; return; }
+    o.innerHTML = `<section class="card"><h2>Підібрано для тебе</h2>${exDraft.exercises.map(e=>`<div class="plan-day"><b>${esc(e.name)}</b><span class="muted" style="font-size:13px">${esc(e.muscles||"")} · ${esc(e.sets)}×${esc(e.reps)}</span><span style="font-size:14px">${esc(e.how||"")}</span>${e.why?`<span class="muted" style="font-size:13px">Чому підходить: ${esc(e.why)}</span>`:""}</div>`).join("")}
+      <button class="primary" id="eUse">Створити тренування з цих вправ</button></section>`;
+    $("#eUse",o).addEventListener("click",()=>openEditor({date:todayISO(), status:"planned", type:"strength", title:exDraft.title||"Нове тренування",
+      exercises: exDraft.exercises.map(e=>({name:String(e.name||""), tip:String(e.how||""), sets:[...Array(Math.max(1,Math.min(8,parseInt(e.sets)||3)))].map(()=>({r:String(e.reps||"").split("-").pop(), w:""}))}))}));
+  };
+  draw();
+  $("#eGo",c).addEventListener("click", async ()=>{
+    if (!(await sampleReady)) { $("#eOut",c).innerHTML = `<div class="empty">Помічник Claude недоступний у цьому перегляді.</div>`; return; }
+    busy=true; const b=$("#eGo",c); b.disabled=true; b.textContent="Підбираю…";
+    const prompt = context()+`
+
+Підбери 5–7 вправ. М'язи: ${chipVals(c,"mus").join(", ")||"все тіло"}. Інвентар: ${chipVals(c,"eq").join(", ")||"будь-який"}. Вимоги: ${$("#eWish",c).value||"немає"}.
+Поверни ТІЛЬКИ JSON: {"title":"назва тренування","exercises":[{"name":"назва українською","muscles":"які м'язи","sets":3,"reps":"10-12","how":"як виконувати, 1-2 речення","why":"чому підходить під мої вимоги"}]}`;
+    try { exDraft = await sampleFn.json(prompt, {modelTier:"default"}); } catch(e){ exDraft=null; toast("Не вдалося підібрати вправи, спробуй ще раз"); }
+    busy=false; render();
+  });
+}
+
+render();
+connect();
+})();
+</script>
