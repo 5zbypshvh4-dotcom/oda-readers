@@ -173,9 +173,12 @@ nav.tabs button[aria-current="page"] svg{color:var(--rose)}
 .bz div.now{background:var(--pink-2)}
 /* plans */
 ol.tplex{margin:0;padding:0;list-style:none;display:flex;flex-direction:column}
-.tplex li{display:flex;justify-content:space-between;gap:12px;padding-block:8px;border-bottom:1px solid var(--line);font-size:14px}
+.tplex li .tl{display:flex;justify-content:space-between;gap:12px}
+.tplex li .setchips span{background:var(--pink-2)}
+.tplex li{display:flex;flex-direction:column;gap:6px;padding-block:8px;border-bottom:1px solid var(--line);font-size:14px}
 .tplex li:last-child{border-bottom:0}
-.tplex b{white-space:nowrap;font-weight:600;color:var(--muted);font-size:13px}
+.tplex b{white-space:nowrap;font-weight:600;color:var(--muted);font-size:13px;align-self:flex-start}
+.lastw{display:block;font-size:11.5px;color:var(--muted);font-weight:500;margin-top:2px}
 details.arch{background:var(--surface);border-radius:var(--r);padding:4px 16px}
 details.arch summary{cursor:pointer;font-weight:700;padding-block:12px;list-style:none;display:flex;justify-content:space-between}
 details.arch summary::-webkit-details-marker{display:none}
@@ -374,6 +377,16 @@ function lastPerf(name, date, excludeId){
   for (let i=ws.length-1;i>=0;i--){ const ex=(ws[i].exercises||[]).find(e=>(e.name||"").trim()===name); if (ex && filledSets(ex).length) return {date:ws[i].date, sets:filledSets(ex)}; }
   return null;
 }
+function setsLine(sets){
+  const f = sets[0]||{}; const same = sets.every(x=>String(x.r)===String(f.r) && String(x.w)===String(f.w));
+  if (same) return `${sets.length} × ${esc(String(f.r||"?"))}${num(f.w)?" · "+fmt(num(f.w))+" кг":""}`;
+  return sets.map(x=>esc(setTxt(x))).join(" · ");
+}
+function setChips(sets){
+  const f = sets[0]||{}; const same = sets.length>1 && sets.every(x=>String(x.r)===String(f.r) && String(x.w)===String(f.w));
+  return same ? `<span>${sets.length} × (${esc(setTxt(f))})</span>` : sets.map(x=>`<span>${esc(setTxt(x))}</span>`).join("");
+}
+const latest = name => lastPerf(name, "9999-12-31");
 function tipFor(name){
   const src = [...templates(), ...templates(true), ...workouts().slice().reverse()];
   for (const x of src){ const e=(x.exercises||[]).find(e=>e.name===name && e.tip); if (e) return e.tip; }
@@ -456,7 +469,7 @@ function openPicker(cur, cb){
     const s = q.value.trim().toLowerCase();
     const mine = allExerciseNames(); const mineSet = new Set(mine);
     const match = n => !s || n.toLowerCase().includes(s);
-    const item = n => `<button class="pkitem ${n===cur?"cur":""}" data-n="${esc(n)}">${esc(n)}</button>`;
+    const item = n => { const lp = mineSet.has(n) && latest(n); return `<button class="pkitem ${n===cur?"cur":""}" data-n="${esc(n)}"><span>${esc(n)}${lp?`<small class="lastw">Востаннє ${esc(short(lp.date))}: ${setsLine(lp.sets)}</small>`:""}</span></button>`; };
     let html = "";
     const exact = [...mine, ...Object.values(EXERCISES).flat()].some(n=>n.toLowerCase()===s);
     if (s && !exact) html += `<button class="pkadd" data-new>+ Додати нову вправу: «${esc(q.value.trim())}»</button>`;
@@ -480,13 +493,18 @@ function openPicker(cur, cb){
 /* ---------- workout editor (sheet or inline) ---------- */
 function edFrom(w, date){
   const d = (w && w.date) || date || todayISO();
+  if (w && w.id && w.status!=="done") {
+    const since = iso(new Date(w.savedAt||w.createdAt||0));
+    w = Object.assign({}, w, {exercises:(w.exercises||[]).map(e=>{ const lp = e.name && lastPerf(e.name.trim(), "9999-12-31", w.id);
+      return lp && lp.date>=since ? Object.assign({}, e, {sets:lp.sets.map(x=>({r:String(x.r??""), w:String(x.w??"")}))}) : e; })});
+  }
   return {id:(w&&w.id)||null, date:d, title:(w&&w.title)||"", type:(w&&w.type)||"upper", place:(w&&w.place)||(HOME_TYPES.includes(w&&w.type)?"home":"gym"),
     done: (w && w.status==="done") ? true : d<=todayISO(), duration:(w&&w.duration)||"", notes:(w&&w.notes)||"", tpl:(w&&w.tpl)||"", createdAt:(w&&w.createdAt)||null,
     exercises: clean((w&&w.exercises)||[]).map(e=>({name:e.name||"", tip:e.tip||"", sets:(e.sets&&e.sets.length?e.sets:[{r:"",w:""}]).map(s=>({r:String(s.r??""), w:String(s.w??"")}))}))};
 }
 function fromTemplate(t, date){
   const E = edFrom({title:t.name, type:t.type, place:t.place, tpl:t.id, date, exercises:[]});
-  E.exercises = (t.exercises||[]).map(e=>{ const lp = lastPerf(e.name, date); const n = Math.max(1, Math.min(10, parseInt(e.sets)||3));
+  E.exercises = (t.exercises||[]).map(e=>{ const lp = lastPerf(e.name, date); const n = Math.max(1, Math.min(10, (lp && lp.sets.length) || parseInt(e.sets)||3));
     return {name:e.name, tip:e.tip||"", sets:[...Array(n)].map((_,i)=>{ const ls = lp && (lp.sets[i]||lp.sets[lp.sets.length-1]); return {r:String((ls&&ls.r)||e.reps||""), w:String((ls&&ls.w)||"")}; })}; });
   return E;
 }
@@ -506,7 +524,7 @@ function edHTML(E, o){
     return `<div class="ex">
       <div class="exhead"><button class="exname ${x.name?"":"empty-n"}" data-act="pick" data-i="${i}">${x.name?esc(x.name):"Обрати вправу"}<span aria-hidden="true">змінити ▾</span></button>
         <div class="exbtns">${i>0?`<button class="small" data-act="up" data-i="${i}" aria-label="Перемістити вище">↑</button>`:""}<button class="small danger" data-act="rmex" data-i="${i}" aria-label="Прибрати вправу">✕</button></div></div>
-      ${lp?`<div class="lastt">Минулого разу, ${esc(short(lp.date))}: ${lp.sets.map(s=>esc(setTxt(s))).join(" · ")}</div>`:""}
+      ${lp?`<div class="lastt"><b>Востаннє, ${esc(short(lp.date))}:</b> ${lp.sets.map(s=>esc(setTxt(s))).join(" · ")}</div>`:x.name?`<div class="lastt">Ще не робила цю вправу: впиши свою першу вагу ♡</div>`:""}
       ${x.tip?`<div class="exdesc">${esc(x.tip)}</div>`:""}
       <div class="set sethead"><span></span><span class="label">Повтори</span><span class="label">Вага, кг</span><span></span></div>
       ${x.sets.map((s,j)=>`<div class="set"><span class="n">${j+1}</span><input inputmode="decimal" data-sr="${i}:${j}" value="${esc(s.r)}" placeholder="10" aria-label="Повтори, підхід ${j+1}"><input inputmode="decimal" data-sw="${i}:${j}" value="${esc(s.w)}" placeholder="—" aria-label="Вага, підхід ${j+1}"><button class="small danger" data-act="rms" data-i="${i}" data-j="${j}" aria-label="Прибрати підхід">−</button></div>`).join("")}
@@ -554,7 +572,7 @@ function mountEditor(box, E, o){
 function saveWorkout(E){
   const id = E.id || uid("w_");
   const o = {kind:"workout", date:E.date||todayISO(), title:(E.title||"").trim() || TYPES[E.type] || "Тренування", type:E.type, place:E.place||"gym",
-    status:E.done?"done":"planned", duration:E.duration||"", notes:(E.notes||"").trim(), tpl:E.tpl||"", createdAt:E.createdAt||Date.now(),
+    status:E.done?"done":"planned", duration:E.duration||"", notes:(E.notes||"").trim(), tpl:E.tpl||"", createdAt:E.createdAt||Date.now(), savedAt:Date.now(),
     exercises:E.exercises.filter(x=>x.name).map(x=>({name:x.name, tip:x.tip||"", sets:filledSets(x).map(s=>({r:String(s.r).trim(), w:String(s.w).trim()}))}))};
   const before = prs(id);
   put(id, o);
@@ -693,8 +711,8 @@ function rPlans(v){
   const card = t => { const mine = dn.filter(w=>t.id && w.tpl===t.id); const last = mine[mine.length-1];
     return `<section class="card">
       <div class="row between" style="flex-wrap:nowrap;align-items:flex-start"><div style="min-width:0"><span class="label">${t.place==="home"?"Вдома":"У залі"} · ${(t.exercises||[]).length} вправ</span><h2 style="margin-top:3px">${esc(t.name)}</h2></div><button class="ghost small" data-tedit="${esc(t.id)}">Редагувати</button></div>
-      <ol class="tplex">${(t.exercises||[]).map(e=>{ const lp = lastPerf(e.name, todayISO()); const b = lp && bestSet({name:e.name, sets:lp.sets});
-        return `<li><span>${esc(e.name)}</span><b>${esc(e.sets)} × ${esc(e.reps)}${b?" · "+fmt(b.w)+" кг":""}</b></li>`; }).join("")}</ol>
+      <ol class="tplex">${(t.exercises||[]).map(e=>{ const lp = latest(e.name);
+        return `<li><div class="tl"><span>${esc(e.name)}</span><b>${lp ? lp.sets.length+" підх." : esc(e.sets)+" × "+esc(e.reps)}</b></div>${lp?`<div class="setchips"><small class="lastw" style="width:100%">Востаннє ${esc(short(lp.date))}:</small>${setChips(lp.sets)}</div>`:""}</li>`; }).join("")}</ol>
       ${t.notes?`<div class="muted small-t">${esc(t.notes)}</div>`:""}
       <div class="muted" style="font-size:12px">${mine.length ? "Виконано: "+mine.length+" · востаннє "+esc(short(last.date)) : "Ще не виконувався"}</div>
       <div class="row"><button class="primary" data-tgo="${esc(t.id)}" style="flex:1">Почати сьогодні</button><button data-tdup="${esc(t.id)}">Дублювати</button><button data-tarch="${esc(t.id)}">В архів</button></div>
