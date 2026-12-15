@@ -231,6 +231,7 @@ details.arch[open] summary::after{content:"▴"}
     <button class="primary small" id="btnAddTop">+ Тренування</button>
   </header>
   <div id="storeNote" class="banner" hidden></div>
+  <section id="recover" class="card" hidden style="margin-bottom:14px;box-shadow:inset 0 0 0 2px var(--rose)"></section>
   <main id="view" class="stack"></main>
 </div>
 
@@ -308,18 +309,52 @@ const profile = () => S.items.profile || {kind:"profile", name:"", weeklyTarget:
 const exlib = () => (S.items.exlib && Array.isArray(S.items.exlib.names)) ? S.items.exlib.names : [];
 const clean = o => JSON.parse(JSON.stringify(o));
 
+/* Safety net: every write is also kept on this device until the cloud confirms it,
+   so nothing saved while offline or before the cloud connected can silently disappear. */
+const BK = "rhythm.backup", SKIP = "rhythm.skip";
+function backup(doc){ const b = lsGet(BK, {}); b[doc.id] = doc; lsSet(BK, b); }
+function unbackup(id){ const b = lsGet(BK, {}); if (b[id]) { delete b[id]; lsSet(BK, b); } const l = lsGet("ritm.items", null); if (l && l[id]) { delete l[id]; lsSet("ritm.items", l); } }
+function orphans(){
+  if (S.mode !== "db") return [];
+  const skip = new Set(lsGet(SKIP, [])), out = {};
+  const b = lsGet(BK, {}), cleanB = {};
+  Object.values(b).forEach(x => { if (!x || !x.id) return; const cur = S.items[x.id];
+    if (cur && (cur.savedAt||0) >= (x.savedAt||0)) return; cleanB[x.id] = x; if (!skip.has(x.id)) out[x.id] = x; });
+  if (Object.keys(cleanB).length !== Object.keys(b).length) lsSet(BK, cleanB);
+  Object.values(lsGet("ritm.items", {})).forEach(x => { if (x && x.id && ["workout","body","template"].includes(x.kind) && !S.items[x.id] && !skip.has(x.id)) out[x.id] = x; });
+  return Object.values(out).sort(byDate);
+}
+function rRecover(){
+  const box = $("#recover"), list = orphans();
+  if (!list.length) { box.hidden = true; box.innerHTML = ""; return; }
+  const lab = x => x.kind==="workout" ? `${esc(human(x.date))} · ${esc(x.title||TYPES[x.type]||"Тренування")}${x.status==="done"?"":" (план)"} · ${(x.exercises||[]).length} вправ`
+    : x.kind==="body" ? `${esc(human(x.date))} · вага й заміри` : `План «${esc(x.name||"")}»`;
+  box.hidden = false;
+  box.innerHTML = `<h2>Знайшла твої записи ♡</h2>
+    <p class="small-t" style="margin:0">Ці записи збереглися на цьому телефоні, але не потрапили в хмару. Познач потрібні й натисни «Відновити».</p>
+    ${list.map(x=>`<label class="row" style="flex-wrap:nowrap;gap:10px;align-items:flex-start"><input type="checkbox" data-rec="${esc(x.id)}" checked style="width:22px;height:22px;min-height:22px;flex:none;accent-color:var(--accent)"><span>${lab(x)}</span></label>`).join("")}
+    <div class="row"><button class="primary" id="recGo" style="flex:1">Відновити</button><button id="recNo">Не треба</button></div>`;
+  $("#recGo",box).addEventListener("click",()=>{
+    const ids = [...box.querySelectorAll("[data-rec]")].filter(c=>c.checked).map(c=>c.dataset.rec);
+    const pick = list.filter(x=>ids.includes(x.id)); const rest = list.filter(x=>!ids.includes(x.id));
+    lsSet(SKIP, [...lsGet(SKIP,[]), ...rest.map(x=>x.id)]);
+    if (pick.length) { putMany(pick.map(x=>[x.id, Object.assign({}, x, {savedAt:Date.now()})])); toast("Відновлено: "+pick.length+" ♡"); } else render();
+  });
+  $("#recNo",box).addEventListener("click",e=>arm(e.currentTarget, "Точно? Їх буде сховано", ()=>{ lsSet(SKIP, [...lsGet(SKIP,[]), ...list.map(x=>x.id)]); render(); }));
+}
+
 async function put(id, data){
-  const doc = Object.assign({}, data, {id}); S.items[id] = doc; render();
+  const doc = Object.assign({}, data, {id, savedAt:Date.now()}); S.items[id] = doc; backup(doc); render();
   if (S.mode === "db") { try { await S.col.doc(id).set(clean(doc)); } catch(e){ toast("Не вдалося зберегти. Перевір інтернет і спробуй ще раз."); } }
   else lsSet("ritm.items", S.items);
 }
 async function putMany(list){
-  list.forEach(([id,data])=>{ S.items[id] = Object.assign({}, data, {id}); }); render();
+  list.forEach(([id,data])=>{ S.items[id] = Object.assign({}, data, {id, savedAt:Date.now()}); backup(S.items[id]); }); render();
   if (S.mode === "db") { for (const [id] of list) { try { await S.col.doc(id).set(clean(S.items[id])); } catch(e){ toast("Частину змін не вдалося зберегти. Спробуй ще раз."); return; } } }
   else lsSet("ritm.items", S.items);
 }
 async function del(id){
-  delete S.items[id]; render();
+  delete S.items[id]; unbackup(id); render();
   if (S.mode === "db") { try { await S.col.doc(id).delete(); } catch(e){ toast("Не вдалося видалити."); } }
   else lsSet("ritm.items", S.items);
 }
@@ -327,7 +362,7 @@ function useLocal(reason){
   if (S.mode === "db") return;
   S.mode = "local"; S.items = lsGet("ritm.items", {}); S.ready = true;
   const n = $("#storeNote"); n.hidden = false;
-  n.textContent = reason || "Записи зберігаються тільки в цьому браузері. Відкрий застосунок, увійшовши в Claude, щоб вони синхронізувались між пристроями.";
+  n.innerHTML = "<b>Увага: немає зв'язку з хмарою.</b> " + esc(reason || "Записи зараз зберігаються тільки на цьому пристрої. Відкрий застосунок у Claude, увійшовши в акаунт, і вони перенесуться.");
   render();
 }
 async function connect(){
@@ -422,6 +457,7 @@ function render(){
   document.querySelectorAll("nav.tabs button").forEach(b => b.setAttribute("aria-current", b.dataset.tab===tab ? "page" : "false"));
   const v = $("#view");
   if (!S.ready) { v.innerHTML = `<div class="empty">Завантажую твої записи…</div>`; return; }
+  rRecover();
   ({today:rToday, cal:rCal, plans:rPlans, progress:rProgress, body:rBody, coach:rCoach})[tab](v);
 }
 
