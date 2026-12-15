@@ -512,7 +512,7 @@ function edHTML(E, o){
   const future = E.date > todayISO();
   const head = o.sheet
     ? `<div class="row between"><h2>${E.id?"Тренування":"Нове тренування"}</h2><button class="ghost" data-act="close">Закрити</button></div>`
-    : `<div class="row between" style="flex-wrap:nowrap"><div style="min-width:0"><div class="row" style="gap:7px"><i class="dot" style="--c:${typeColor(E.type)}"></i><span class="label">${esc(TYPES[E.type]||"")}</span></div><h2 style="margin-top:3px">${esc(E.title||TYPES[E.type]||"Тренування")}</h2></div><button class="ghost small" data-act="cancel">${E.id?"Згорнути":"Скасувати"}</button></div>`;
+    : `<div class="row between" style="flex-wrap:nowrap"><div style="min-width:0"><div class="row" style="gap:7px"><i class="dot" style="--c:${typeColor(E.type)}"></i><span class="label">${esc(TYPES[E.type]||"")}${E.date!==todayISO()?" · "+esc(human(E.date))+" · не збережено":""}</span></div><h2 style="margin-top:3px">${esc(E.title||TYPES[E.type]||"Тренування")}</h2></div><button class="ghost small" data-act="cancel">${E.id?"Згорнути":"Скасувати"}</button></div>`;
   return `${head}
   ${o.sheet ? `<div class="grid2"><label class="field"><span>Дата</span><input type="date" data-f="date" value="${esc(E.date)}"></label>
     <label class="field"><span>Тривалість, хв</span><input inputmode="numeric" data-f="duration" value="${esc(E.duration)}" placeholder="60"></label></div>
@@ -524,7 +524,7 @@ function edHTML(E, o){
     return `<div class="ex">
       <div class="exhead"><button class="exname ${x.name?"":"empty-n"}" data-act="pick" data-i="${i}">${x.name?esc(x.name):"Обрати вправу"}<span aria-hidden="true">змінити ▾</span></button>
         <div class="exbtns">${i>0?`<button class="small" data-act="up" data-i="${i}" aria-label="Перемістити вище">↑</button>`:""}<button class="small danger" data-act="rmex" data-i="${i}" aria-label="Прибрати вправу">✕</button></div></div>
-      ${lp?`<div class="lastt"><b>Востаннє, ${esc(short(lp.date))}:</b> ${lp.sets.map(s=>esc(setTxt(s))).join(" · ")}</div>`:x.name?`<div class="lastt">Ще не робила цю вправу: впиши свою першу вагу ♡</div>`:""}
+      ${lp?`<div class="lastt"><b>Востаннє, ${esc(short(lp.date))}:</b> ${lp.sets.map(s=>esc(setTxt(s))).join(" · ")}</div>`:(x.name && !filledSets(x).length && !lastPerf(x.name, "9999-12-31", E.id))?`<div class="lastt">Нова вправа: впиши свою першу вагу ♡</div>`:""}
       ${x.tip?`<div class="exdesc">${esc(x.tip)}</div>`:""}
       <div class="set sethead"><span></span><span class="label">Повтори</span><span class="label">Вага, кг</span><span></span></div>
       ${x.sets.map((s,j)=>`<div class="set"><span class="n">${j+1}</span><input inputmode="decimal" data-sr="${i}:${j}" value="${esc(s.r)}" placeholder="10" aria-label="Повтори, підхід ${j+1}"><input inputmode="decimal" data-sw="${i}:${j}" value="${esc(s.w)}" placeholder="—" aria-label="Вага, підхід ${j+1}"><button class="small danger" data-act="rms" data-i="${i}" data-j="${j}" aria-label="Прибрати підхід">−</button></div>`).join("")}
@@ -595,7 +595,7 @@ function openEditor(E){
 }
 
 /* ---------- TODAY ---------- */
-let TD = lsGet("rhythm.td", null); if (TD && TD.date !== todayISO()) TD = null;
+let TD = lsGet("rhythm.td", null); if (TD && !Array.isArray(TD.exercises)) TD = null;
 const saveTD = () => lsSet("rhythm.td", TD);
 function startToday(E){
   TD = E || edFrom(null, todayISO()); TD.date = todayISO(); TD.done = true; saveTD();
