@@ -531,7 +531,7 @@ function edFrom(w, date){
   const d = (w && w.date) || date || todayISO();
   if (w && w.id && w.status!=="done") {
     const since = iso(new Date(w.savedAt||w.createdAt||0));
-    w = Object.assign({}, w, {exercises:(w.exercises||[]).map(e=>{ const lp = e.name && lastPerf(e.name.trim(), "9999-12-31", w.id);
+    w = Object.assign({}, w, {exercises:(w.exercises||[]).map(e=>{ const lp = e.name && lastPerf(e.name.trim(), d, w.id);
       return lp && lp.date>=since ? Object.assign({}, e, {sets:lp.sets.map(x=>({r:String(x.r??""), w:String(x.w??"")}))}) : e; })});
   }
   return {id:(w&&w.id)||null, date:d, title:(w&&w.title)||"", type:(w&&w.type)||"upper", place:(w&&w.place)||(HOME_TYPES.includes(w&&w.type)?"home":"gym"),
